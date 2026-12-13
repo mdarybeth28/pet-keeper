@@ -107,6 +107,11 @@
   .seg button.on{border-color:var(--green);background:var(--green-soft);color:var(--green-dark);}
   .switchrow{display:flex;align-items:center;justify-content:space-between;gap:12px;}
   .hidden{display:none !important;}
+  /* Peek (2026-12-13, Mary's call): sample pets/records only. The full
+     app's tools are not shown at all in the peek - see prepPeekChrome
+     and the isPeekUser() guards. Real accounts never get this class. */
+  body.peek-limited .peek-hide{display:none !important;}
+  body.peek-limited .rec{cursor:default;}
   .center{text-align:center;}
   .big-emoji{font-size:3.4rem;text-align:center;line-height:1.15;}
   @media print{ header.top,.noprint{display:none !important;} body{background:#fff;} .card{box-shadow:none;} }
@@ -253,15 +258,15 @@
   <header class="top">
     <div class="brand">🐾 Pet Keeper<small id="whoLine"></small></div>
     <div>
-      <button class="iconbtn" id="feedbackBtn" type="button">💬 Tell Mary</button>
+      <button class="iconbtn peek-hide" id="feedbackBtn" type="button">💬 Tell Mary</button>
       <button class="iconbtn hidden" id="officeBtn" type="button">🏠 Office</button>
-      <button class="iconbtn" id="settingsBtn" type="button">⚙️ Settings</button>
+      <button class="iconbtn peek-hide" id="settingsBtn" type="button">⚙️ Settings</button>
       <button class="iconbtn" id="signOutBtn" type="button">Sign out</button>
     </div>
   </header>
 
   <div id="peekBanner" class="hidden" style="background:#fdf3d7;border:2px solid #c9930a;border-radius:12px;padding:12px 16px;margin:14px auto 0;max-width:860px;font-size:16px;">
-    👀 <strong>You're peeking at a sample pet list.</strong> Poke around all you like — it tidies itself back up for the next visitor, so don't keep anything real here.
+    👀 <strong>This is just a peek</strong> — sample pets and their records only. The full app is for paying customers ($3.99/month or $29.99/year). Want a real look around first? Email <a href="mailto:affiliatefindstools@gmail.com">affiliatefindstools@gmail.com</a> and Mary can send you a login.
     <button class="btn" id="peekMakeOwn" type="button" style="display:inline-block;width:auto;margin-left:8px;">Make your own list</button>
   </div>
 
@@ -277,7 +282,7 @@
         <h2>Your pets</h2>
         <div id="petGrid" class="petgrid"></div>
         <p id="noPets" class="muted hidden">No pets yet. Tap the button below and add your first one — it saves straight to your account.</p>
-        <p style="margin-top:14px;"><button class="btn" id="addPetBtn">➕ Add a pet</button></p>
+        <p class="peek-hide" style="margin-top:14px;"><button class="btn" id="addPetBtn">➕ Add a pet</button></p>
       </div>
     </section>
 
@@ -293,7 +298,7 @@
         <div id="pdBasics"></div>
         <h3>🏥 Vet</h3>
         <div id="pdVet"></div>
-        <div class="btnrow">
+        <div class="btnrow peek-hide">
           <button class="btn secondary" id="pdEditBtn" type="button">✏️ Edit pet</button>
           <button class="btn plain" id="pdSummaryBtn" type="button">📋 Show summary</button>
         </div>
@@ -301,14 +306,14 @@
       <div class="card">
         <h2>Records</h2>
         <div id="pdRecords"></div>
-        <p style="margin-top:12px;"><button class="btn" id="pdAddRecBtn" type="button">➕ Add a record</button></p>
-        <p><button class="btn secondary" id="pdReadReceiptBtn" type="button">📸 Read a vet receipt</button></p>
-        <input id="receiptFile" type="file" accept="image/*" class="hidden">
-        <div id="receiptArea"></div>
-        <p class="small muted">A record is anything with a date: a vaccination, a medicine, a checkup. You type the name and the dates — Pet Keeper just keeps them and reminds you what's coming due.</p>
-        <p class="small muted">Got the vet's paper receipt? Tap 📸 Read a vet receipt, pick a photo of it, and Pet Keeper reads out the shots, the date and the vet — then shows you everything to check before anything is saved.</p>
+        <p class="peek-hide" style="margin-top:12px;"><button class="btn" id="pdAddRecBtn" type="button">➕ Add a record</button></p>
+        <p class="peek-hide"><button class="btn secondary" id="pdReadReceiptBtn" type="button">📸 Read a vet receipt</button></p>
+        <input id="receiptFile" type="file" accept="image/*" class="hidden peek-hide">
+        <div id="receiptArea" class="peek-hide"></div>
+        <p class="small muted peek-hide">A record is anything with a date: a vaccination, a medicine, a checkup. You type the name and the dates — Pet Keeper just keeps them and reminds you what's coming due.</p>
+        <p class="small muted peek-hide">Got the vet's paper receipt? Tap 📸 Read a vet receipt, pick a photo of it, and Pet Keeper reads out the shots, the date and the vet — then shows you everything to check before anything is saved.</p>
       </div>
-      <div class="card">
+      <div class="card peek-hide">
         <h2>🧑‍🤝‍🧑 Share with a sitter</h2>
         <p class="small muted">Going out of town? Write what the sitter needs, make the link, and send it to them. They see this one pet's care page — no account, no sign-in, and they can't change anything.</p>
         <label for="pdSitterNotes">Notes for the sitter</label>
@@ -316,7 +321,7 @@
         <p><button class="btn secondary" id="pdSitterNotesSave" type="button">Save sitter notes</button></p>
         <div id="pdShareArea"></div>
       </div>
-      <div class="card">
+      <div class="card peek-hide">
         <button class="btn danger" id="pdDeleteBtn" type="button">Remove this pet</button>
       </div>
     </section>
@@ -638,10 +643,21 @@ function ensurePeekSeed(){
   }).catch(function(){});
 }
 function prepPeekChrome(){
+  /* Limited peek (Mary, 2026-12-13): sample pet list + records only.
+     The peek-limited class hides every full-app tool on those screens
+     (add/edit/remove, the vet-receipt reader, summary/print, sitter
+     sharing, Settings, Tell Mary); showView and the tool functions
+     below also refuse the peek account, so hiding is not the only
+     line. This is a client-side door, not a lock - the real gate for
+     a full look is a login Mary sends. Demo/paid accounts are not
+     the peek account, so nothing here touches them. */
+  document.body.classList.add("peek-limited");
   var wl = $("whoLine"); if(wl) wl.textContent = "👀 Sample pets";
   var b = $("peekBanner"); if(b) b.classList.remove("hidden");
-  var fb = $("feedbackBtn"); if(fb) fb.classList.add("hidden");
-  var st = $("settingsBtn"); if(st) st.classList.add("hidden");
+}
+function clearPeekChrome(){
+  document.body.classList.remove("peek-limited");
+  var b = $("peekBanner"); if(b) b.classList.add("hidden");
 }
 
 function $(id){ return document.getElementById(id); }
@@ -729,6 +745,9 @@ function maybeLock(){
 /* ---------- navigation ---------- */
 var VIEWS = ["view-home","view-pet","view-pet-form","view-record-form","view-summary","view-settings","view-office"];
 function showView(id){
+  if(isPeekUser() && id !== "view-home" && id !== "view-pet"){
+    id = currentPetId ? "view-pet" : "view-home";
+  }
   VIEWS.forEach(function(v){ $(v).classList.toggle("hidden", v !== id); });
   window.scrollTo(0,0);
 }
@@ -855,14 +874,17 @@ function renderPet(){
     });
   });
   $("pdRecords").innerHTML = html;
-  Array.prototype.forEach.call($("pdRecords").querySelectorAll("[data-rec]"), function(el){
-    el.addEventListener("click", function(){ openRecordForm(el.getAttribute("data-rec")); });
-  });
+  if(!isPeekUser()){
+    Array.prototype.forEach.call($("pdRecords").querySelectorAll("[data-rec]"), function(el){
+      el.addEventListener("click", function(){ openRecordForm(el.getAttribute("data-rec")); });
+    });
+  }
   renderShareArea(p);
 }
 
 /* ---------- summary (read-only, for vet / groomer / sitter) ---------- */
 function renderSummary(){
+  if(isPeekUser()) return;
   var p = petById(currentPetId);
   if(!p){ showView("view-home"); return; }
   var mine = recsFor(p.id);
@@ -931,6 +953,7 @@ function paintPetPhoto(){
   btn.textContent = src ? "📸 Change the picture" : "📸 Add a picture";
 }
 function pickPetPhoto(file){
+  if(isPeekUser()) return;
   if(!file) return;
   receiptPrepPhoto(file).then(function(blob){
     if(!petPhotoState) return;
@@ -965,6 +988,7 @@ function savePetPhoto(petId){
   return Promise.resolve(true);
 }
 function openPetForm(id){
+  if(isPeekUser()) return;
   editingPetId = id || null;
   hideMsg($("pfMsg"));
   var p = id ? petById(id) : null;
@@ -985,6 +1009,7 @@ function openPetForm(id){
   showView("view-pet-form");
 }
 function savePet(){
+  if(isPeekUser()) return;
   var name = $("pfName").value.trim();
   if(!name){ showMsg($("pfMsg"), "Give your pet a name first."); return; }
   var row = {
@@ -1023,6 +1048,7 @@ function savePet(){
   }).catch(function(e){ done(); showMsg($("pfMsg"), friendlyErr(e)); });
 }
 function deletePet(){
+  if(isPeekUser()) return;
   var p = petById(currentPetId); if(!p) return;
   if(!window.confirm("Remove " + p.name + " and all of " + p.name + "'s records? This can't be undone.")) return;
   sb.from("pets").delete().eq("id", p.id).then(function(r){
@@ -1034,6 +1060,7 @@ function deletePet(){
 
 /* ---------- record form ---------- */
 function openRecordForm(recId){
+  if(isPeekUser()) return;
   editingRecordId = recId || null;
   hideMsg($("rfMsg"));
   var r = null;
@@ -1048,6 +1075,7 @@ function openRecordForm(recId){
   showView("view-record-form");
 }
 function saveRecord(){
+  if(isPeekUser()) return;
   var title = $("rfTitle").value.trim();
   if(!title){ showMsg($("rfMsg"), "Give the record a name first — like \u201CRabies shot\u201D."); return; }
   if(!currentPetId){ showMsg($("rfMsg"), "Pick a pet first."); return; }
@@ -1076,6 +1104,7 @@ function saveRecord(){
   }).catch(function(e){ done(); showMsg($("rfMsg"), friendlyErr(e)); });
 }
 function deleteRecord(){
+  if(isPeekUser()) return;
   if(!editingRecordId) return;
   if(!window.confirm("Remove this record? This can't be undone.")) return;
   sb.from("records").delete().eq("id", editingRecordId).then(function(r){
@@ -1196,6 +1225,7 @@ function receiptVetFill(p, rd){
   return fill;
 }
 function renderReceiptReview(rd){
+  if(isPeekUser()) return;
   var p = petById(currentPetId);
   if(!p) return;
   var area = $("receiptArea");
@@ -1262,6 +1292,7 @@ function renderReceiptReview(rd){
   $("rcSendLink").addEventListener("click", renderReceiptFallback);
 }
 function saveReceiptReview(){
+  if(isPeekUser()) return;
   var p = petById(currentPetId);
   if(!p || !receiptState || !receiptState.read) return;
   var msg = $("rcMsg"); hideMsg(msg);
@@ -1313,6 +1344,7 @@ function saveReceiptReview(){
    help_photos table, then send-help-photo emails Mary a link
    that works for 7 days. */
 function renderReceiptFallback(){
+  if(isPeekUser()) return;
   var area = $("receiptArea");
   area.innerHTML = '<div class="card" id="rcFallback" style="background:var(--amber-soft);border-color:#eadfae;">' +
     "<h3>I couldn't read that one clearly.</h3>" +
@@ -1326,6 +1358,7 @@ function renderReceiptFallback(){
   $("rcGiveUpBtn").addEventListener("click", clearReceipt);
 }
 function sendReceiptToMary(){
+  if(isPeekUser()) return;
   var msg = $("rcSendMsg"); hideMsg(msg);
   var p = petById(currentPetId);
   if(!receiptState || !receiptState.blob){
@@ -1402,10 +1435,11 @@ function touchProfile(){
 function enterApproved(){
   $("waitScreen").classList.add("hidden");
   $("officeBtn").classList.toggle("hidden", !isOwnerUser());
+  if(isPeekUser()){ prepPeekChrome(); } else { clearPeekChrome(); }
   if(maybeLock()) return;
   $("appScreen").classList.remove("hidden");
   showView("view-home");
-  if(isPeekUser()){ prepPeekChrome(); ensurePeekSeed().then(function(){ loadAll(); }); return; }
+  if(isPeekUser()){ ensurePeekSeed().then(function(){ loadAll(); }); return; }
   loadAll();
 }
 function enterApp(){
@@ -1432,6 +1466,7 @@ function showWaiting(){
    table first (so it is never lost), then send-feedback emails it
    to Mary. A failed save keeps the text and says so, plainly. */
 function openFeedback(){
+  if(isPeekUser()) return;
   hideMsg($("fbMsg"));
   $("feedbackScreen").classList.remove("hidden");
 }
@@ -1472,6 +1507,7 @@ function openPay(kind){
 function showAuth(){
   user = null; pets = []; records = []; currentPetId = null;
   approvalState = "unknown"; requestOnFile = false;
+  clearPeekChrome();
   $("appScreen").classList.add("hidden");
   $("lockScreen").classList.add("hidden");
   $("waitScreen").classList.add("hidden");
@@ -1550,6 +1586,7 @@ function closeDeleteStep(){
   $("delConfirmEmail").value = "";
 }
 function deleteMyAccount(){
+  if(isPeekUser()) return;
   var btn = $("delDoBtn"), msg = $("delMsg");
   if(!user){ return; }
   var typed = $("delConfirmEmail").value.trim().toLowerCase();
@@ -1745,6 +1782,7 @@ function init(){
     $("delDoBtn").disabled = !(want && $("delConfirmEmail").value.trim().toLowerCase() === want);
   });
   $("settingsBtn").addEventListener("click", function(){
+    if(isPeekUser()) return;
     var lk = lockGet();
     $("lockToggle").checked = !!(lk && lk.on);
     $("lockSetup").classList.add("hidden");
@@ -1772,7 +1810,7 @@ function init(){
   $("pdSummaryBtn").addEventListener("click", renderSummary);
   $("pdDeleteBtn").addEventListener("click", deletePet);
   $("pdAddRecBtn").addEventListener("click", function(){ openRecordForm(null); });
-  $("pdReadReceiptBtn").addEventListener("click", function(){ $("receiptFile").click(); });
+  $("pdReadReceiptBtn").addEventListener("click", function(){ if(!isPeekUser()) $("receiptFile").click(); });
   $("receiptFile").addEventListener("change", function(){
     var f = $("receiptFile").files && $("receiptFile").files[0];
     if(f) readReceiptPhoto(f);
@@ -1781,7 +1819,7 @@ function init(){
   $("recSaveBtn").addEventListener("click", saveRecord);
   $("recDeleteBtn").addEventListener("click", deleteRecord);
   $("sumBack").addEventListener("click", function(){ renderPet(); showView("view-pet"); });
-  $("sumPrintBtn").addEventListener("click", function(){ window.print(); });
+  $("sumPrintBtn").addEventListener("click", function(){ if(!isPeekUser()) window.print(); });
   // settings: optional lock
   $("lockToggle").addEventListener("change", function(){
     if($("lockToggle").checked){
@@ -1840,6 +1878,7 @@ function makeShareToken(){
   return Array.prototype.map.call(a, function(b){ return ("0" + b.toString(16)).slice(-2); }).join("");
 }
 function setShareToken(p, tok){
+  if(isPeekUser()) return;
   sb.from("pets").update({ share_token: tok }).eq("id", p.id).then(function(r){
     if (r.error) { toast("That didn't save — try again in a minute."); return; }
     p.share_token = tok;
@@ -1856,6 +1895,7 @@ function copySitterLink(){
   } else { inp.select(); try { document.execCommand("copy"); } catch (e) {} done(); }
 }
 function renderShareArea(p){
+  if(isPeekUser()) return;
   var ta = $("pdSitterNotes");
   if (ta) ta.value = p.sitter_notes || "";
   var sv = $("pdSitterNotesSave");
